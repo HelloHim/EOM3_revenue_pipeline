@@ -26,7 +26,8 @@ def summarise_by_store_month(payments: pd.DataFrame) -> pd.DataFrame:
 
 def clean_targets(targets: pd.DataFrame) -> pd.DataFrame:
     """Turn finance's file into store_id, month and target_gbp."""
-    store_id = targets["store"].str.extract(r"Store (\d)")[0]
+    # Just grab the digits, so Store 2, store 2 and STORE-02 all give 2
+    store_id = targets["store"].str.extract(r"(\d+)")[0]
     # Finance writes day first (01/03/2007 is 1 March), pandas guesses month first
     month_start = pd.to_datetime(targets["month_start"], format="%d/%m/%Y")
     return pd.DataFrame({
