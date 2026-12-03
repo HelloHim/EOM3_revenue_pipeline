@@ -30,11 +30,18 @@ def clean_targets(targets: pd.DataFrame) -> pd.DataFrame:
     store_id = targets["store"].str.extract(r"(\d+)")[0]
     # Finance writes day first (01/03/2007 is 1 March), pandas guesses month first
     month_start = pd.to_datetime(targets["month_start"], format="%d/%m/%Y")
-    return pd.DataFrame({
+    submitted = pd.to_datetime(targets["submitted"])
+    cleaned = pd.DataFrame({
         "store_id": pd.to_numeric(store_id).astype("Int64"),
         "month": month_start.dt.to_period("M").dt.to_timestamp(),
         "target_gbp": targets["target_gbp"],
+        "submitted": submitted,
     })
+    # Finance sometimes resubmits a target, so keep only the latest one for each store and month
+    cleaned = cleaned.sort_values("submitted")
+    cleaned = cleaned.drop_duplicates(subset=["store_id", "month"], keep="last")
+    cleaned = cleaned[["store_id", "month", "target_gbp"]]
+    return cleaned.reset_index(drop=True)
 
 
 def add_targets(summary: pd.DataFrame, targets: pd.DataFrame) -> pd.DataFrame:

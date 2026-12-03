@@ -75,11 +75,12 @@ def test_clean_targets_reads_every_store_format():
     assert targets["store_id"].tolist() == [2, 2, 2]
 
 
-def todo_test_clean_targets_keeps_only_the_latest_submission():
+def test_clean_targets_keeps_only_the_latest_submission():
     """Two targets for the same store and month: the one submitted later replaces the other."""
     targets = clean_targets(make_targets(["Store 2", "Store 2"], ["01/04/2007", "01/04/2007"],
                                          submitted=["2007-03-16", "2007-04-10"]))
-    pytest.fail("Write your assert, then delete this line")
+    assert len(targets) == 1
+    assert targets["target_gbp"].tolist() == [5100]
 
 
 def test_clean_payments_keeps_unreturned_rentals():
