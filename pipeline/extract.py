@@ -20,19 +20,23 @@ JOIN main.rental AS r
 JOIN main.inventory AS i
   ON i.inventory_id = r.inventory_id
 WHERE p.payment_date >= :start
-  AND p.payment_date <= :end
+  AND p.payment_date < :day_after_end
 """
 
 
 def extract_payments(engine: Engine, start: str, end: str) -> pd.DataFrame:
     """Every payment in the report period, with its rental's return date and store."""
+    # The end date should include the whole day, so stop at the start of the next day
+    day_after_end = pd.Timestamp(end) + pd.Timedelta(days=1)
+
     if is_postgres(engine):
-        return pd.read_sql(text(PAYMENTS_SQL), engine, params={"start": start, "end": end},
+        params = {"start": start, "day_after_end": str(day_after_end.date())}
+        return pd.read_sql(text(PAYMENTS_SQL), engine, params=params,
                            parse_dates=["payment_date", "return_date"])
 
     # Offline fallback: the same columns, saved from the database as a CSV file
     payments = pd.read_csv(FALLBACK_PAYMENTS_CSV, parse_dates=["payment_date", "return_date"])
-    in_period = (payments["payment_date"] >= start) & (payments["payment_date"] <= end)
+    in_period = (payments["payment_date"] >= start) & (payments["payment_date"] < day_after_end)
     return payments[in_period]
 
 
