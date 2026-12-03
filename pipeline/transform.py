@@ -6,7 +6,8 @@ import pandas as pd
 
 def clean_payments(payments: pd.DataFrame) -> pd.DataFrame:
     """Remove incomplete and repeated rows, then add the month and an unreturned flag."""
-    payments = payments.dropna()
+    # No return date just means the film is still out, so only check the other columns
+    payments = payments.dropna(subset=["payment_id", "amount", "payment_date", "store_id"])
     payments = payments.drop_duplicates(subset="payment_id")
     return payments.assign(
         month=payments["payment_date"].dt.to_period("M").dt.to_timestamp(),
